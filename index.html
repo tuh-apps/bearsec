@@ -6,10 +6,11 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
   <meta name="googlebot" content="noindex, nofollow">
   <title>BearSec Threat Intel Center</title>
-  <!-- BearSec v3.0.0 — หน้าครอบ (GitHub Pages) ของ Web App บน Apps Script
+  <!-- BearSec v4.9.0 — หน้าครอบ (GitHub Pages) ของ Web App บน Apps Script
        • ชื่อแท็บ / ไอคอนแท็บ / หน้ารอโหลด เปลี่ยนตาม "ตั้งค่าระบบ → 🎨 หน้าตาระบบ" และธีมที่ผู้ใช้เลือก (แอปส่งมาให้ด้วย postMessage)
        • รับข้อความเฉพาะจากโดเมนของ Google Apps Script และรับเฉพาะค่าที่อยู่ในรายการ (ไม่มีข้อมูลลับในข้อความนี้)
        • ไอคอนแท็บวาดจากรายการไอคอนในไฟล์นี้เท่านั้น ไม่โหลด URL ที่ส่งมา -->
+  <link id="bs-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Noto+Emoji&display=swap">
   <link id="fav" rel="icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f43b.png">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -18,20 +19,29 @@
     iframe { position: fixed; inset: 0; width: 100vw; height: 100vh; border: none; display: block; }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
       background: var(--bg); color: var(--fg); font-family: -apple-system, 'Segoe UI', 'Noto Sans Thai', sans-serif; z-index: 10; }
-    #loading .icon { font-size: 40px; line-height: 1; }
+    #loading { font-family: var(--font), 'Noto Sans Thai', sans-serif; }
+    /* v4.9.0 โลโก้แบบเดียวกับแอป: ไอคอนเส้นเดียว (Noto Emoji) ในกรอบสีธีม · ขอบมนตามธีม (Classic 12 · Ledger ไม่มีกรอบ · Console 3 · Enterprise 0) */
+    #loading .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    #loading .logo { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1;
+      font-family: 'Noto Emoji', sans-serif; background: var(--logo-bg); color: var(--logo-fg); border: 1px solid var(--logo-bd, transparent); border-radius: var(--r-lg); }
+    #loading .name { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: var(--fg); }
+    #loading .sub { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); margin-top: 3px; }
     #loading .spinner { width: 24px; height: 24px; border: 3px solid var(--ring); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
     #loading .msg { color: var(--mute); font-size: 14px; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #loading .spinner { animation-duration: 2.4s; } }
   </style>
   <script>
-    // สีหน้ารอโหลดของแต่ละธีม (ตรงกับแอป) — [พื้น, ตัวอักษร, ตัวอักษรรอง, สีเน้น, วงหมุน]
+    // สีหน้ารอโหลดของแต่ละธีม (ตรงกับแอป v4.8.x) — [พื้น, ตัวอักษร, ตัวอักษรรอง, สีเน้น, วงหมุน, พื้นโลโก้, สีไอคอนโลโก้]
     var BS_PALETTE = {
-      classic:    { light: ['#F6F7FB', '#1B1E2B', '#5B6175', '#4F46E5', 'rgba(27,30,43,.14)'], dark: ['#0F0E1D', '#E9E8F6', '#A7A4C7', '#818CF8', 'rgba(255,255,255,.18)'] },
-      ledger:     { light: ['#F6F5F1', '#1D1C1A', '#5F5B53', '#C2410C', 'rgba(29,28,26,.14)'],  dark: ['#161512', '#ECE8DF', '#B3AD9F', '#FB923C', 'rgba(255,255,255,.18)'] },
-      console:    { light: ['#ECEEF1', '#14181E', '#4B5563', '#D97706', 'rgba(20,24,30,.14)'],  dark: ['#0B0D10', '#D7DCE3', '#8B95A3', '#F59E0B', 'rgba(255,255,255,.18)'] },
-      enterprise: { light: ['#F4F4F4', '#161616', '#525252', '#0F62FE', 'rgba(22,22,22,.14)'],  dark: ['#161616', '#F4F4F4', '#C6C6C6', '#4589FF', 'rgba(255,255,255,.18)'] }
+      classic:    { light: ['#F6F7FB', '#1B1E2B', '#5B6175', '#4F46E5', 'rgba(27,30,43,.14)', '#4F46E5', '#fff'], dark: ['#0F0E1D', '#E9E8F6', '#A7A4C7', '#818CF8', 'rgba(255,255,255,.18)', '#4F46E5', '#fff'] },
+      ledger:     { light: ['#F6F5F1', '#1D1C1A', '#5F5B53', '#C2410C', 'rgba(29,28,26,.14)', 'transparent', '#1D1C1A'],  dark: ['#161512', '#ECE8DF', '#B3AD9F', '#FB923C', 'rgba(255,255,255,.18)', 'transparent', '#ECE8DF'] },
+      console:    { light: ['#ECEEF1', '#14181E', '#4B5563', '#D97706', 'rgba(20,24,30,.14)', '#F59E0B', '#000'],  dark: ['#0B0D10', '#D7DCE3', '#9AA3B0', '#F59E0B', 'rgba(255,255,255,.18)', '#F59E0B', '#000'] },
+      enterprise: { light: ['#F4F4F4', '#161616', '#525252', '#0F62FE', 'rgba(22,22,22,.14)', '#0F62FE', '#fff'],  dark: ['#161616', '#F4F4F4', '#C6C6C6', '#4589FF', 'rgba(255,255,255,.18)', '#0F62FE', '#fff'] }
     };
+    // แบบอักษร + ขอบมนของแต่ละธีม (ตรงกับแอป) — โหลดจาก Google Fonts พร้อม Noto Emoji (ไอคอนเส้นเดียว)
+    var BS_SKIN = { classic: ['Prompt', 'Prompt:wght@400;600;700', '12px'], ledger: ['IBM Plex Sans Thai', 'IBM+Plex+Sans+Thai:wght@400;600;700', '6px'],
+      console: ['Noto Sans Thai', 'Noto+Sans+Thai:wght@400;600;700', '3px'], enterprise: ['Anuphan', 'Anuphan:wght@400;600;700', '0px'] };
     // ไอคอนที่เลือกได้ในแอป → อีโมจิ + รหัสรูป twemoji (ใช้เป็นไอคอนแท็บ)
     var BS_ICONS = { bear: ['🐻', '1f43b'], shield: ['🛡️', '1f6e1'], owl: ['🦉', '1f989'], eagle: ['🦅', '1f985'], wolf: ['🐺', '1f43a'], fox: ['🦊', '1f98a'],
       tiger: ['🐯', '1f42f'], lion: ['🦁', '1f981'], dragon: ['🐉', '1f409'], bee: ['🐝', '1f41d'], satellite: ['🛰️', '1f6f0'], antenna: ['📡', '1f4e1'],
@@ -49,12 +59,15 @@
       var mode = c.mode || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       var p = BS_PALETTE[c.theme][mode], r = document.documentElement.style;
       r.setProperty('--bg', p[0]); r.setProperty('--fg', p[1]); r.setProperty('--mute', p[2]); r.setProperty('--accent', p[3]); r.setProperty('--ring', p[4]);
+      var k = BS_SKIN[c.theme]; r.setProperty('--logo-bg', p[5]); r.setProperty('--logo-fg', p[6]); r.setProperty('--logo-bd', c.theme === 'ledger' ? p[4] : 'transparent'); r.setProperty('--font', "'" + k[0] + "'"); r.setProperty('--r-lg', k[2]);
+      var fl = document.getElementById('bs-font'); if (fl) fl.href = 'https:' + '//fonts.googleapis.com/css2?family=' + k[1] + '&family=Noto+Emoji&display=swap';
       var sub = c.sub.toLowerCase().replace(/\b[a-z]/g, function (x) { return x.toUpperCase(); });
       document.title = c.name + (sub ? ' ' + sub : '');
       var fav = document.getElementById('fav'); if (fav) fav.href = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/' + BS_ICONS[c.icon][1] + '.png';
-      var ic = document.getElementById('bs-icon'), msg = document.getElementById('bs-msg');
+      var ic = document.getElementById('bs-icon'), msg = document.getElementById('bs-msg'), nm = document.getElementById('bs-name'), sb = document.getElementById('bs-sub');
       if (ic) ic.textContent = BS_ICONS[c.icon][0];
-      if (msg) msg.textContent = 'กำลังโหลด ' + document.title + '...';
+      if (nm) nm.textContent = c.name; if (sb) { sb.textContent = c.sub; sb.style.display = c.sub ? '' : 'none'; }
+      if (msg) msg.textContent = 'กำลังโหลดระบบ…';
     }
     var BS_CFG = bsLoad(); bsApply(BS_CFG);
     // ข้อความจากแอป: เชื่อเฉพาะโดเมน Apps Script และค่าในรายการ
@@ -68,9 +81,9 @@
 </head>
 <body>
   <div id="loading">
-    <div class="icon" id="bs-icon">🐻</div>
+    <div class="brand"><div class="logo" id="bs-icon" aria-hidden="true">🐻</div><div><div class="name" id="bs-name">BearSec</div><div class="sub" id="bs-sub">THREAT INTEL CENTER</div></div></div>
     <div class="spinner"></div>
-    <div class="msg" id="bs-msg">กำลังโหลด BearSec Threat Intel Center...</div>
+    <div class="msg" id="bs-msg">กำลังโหลดระบบ…</div>
   </div>
   <script>bsApply(BS_CFG);</script>
 
